@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Synvia — Campinas & São Paulo</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#F5F6FA;color:#1a1a2e;min-height:100vh}
+header{background:#fff;border-bottom:1px solid #e8e8f0;padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50}
+header h1{font-size:16px;font-weight:600;color:#1a1a2e}
+header span{font-size:12px;color:#888;margin-left:auto}
+.container{max-width:900px;margin:0 auto;padding:20px 16px}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tab{padding:9px 22px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#666;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s}
+.tab.active{background:#2563EB;color:#fff;border-color:#2563EB}
+.controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.controls select,.controls input[type=date]{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#1a1a2e;font-size:13px;outline:none}
+.controls select{min-width:230px}
+.controls select:focus,.controls input:focus{border-color:#2563EB}
+.info-bar{background:#fff;border:1px solid #e8e8f0;border-radius:8px;padding:10px 14px;font-size:13px;color:#555;margin-bottom:14px;display:none}
+.info-bar strong{color:#1a1a2e}
+.legend{display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:12px;color:#666}
+.dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.dot.free{background:#DCFCE7;border:1px solid #86EFAC}
+.dot.sys{background:#FEF3C7;border:1px solid #FCD34D}
+.dot.man{background:#FEE2E2;border:1px solid #FCA5A5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px;margin-bottom:24px}
+.slot{padding:8px 4px;border-radius:8px;border:1px solid #e0e0e0;text-align:center;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s;user-select:none;position:relative}
+.slot.free{background:#DCFCE7;color:#166534;border-color:#86EFAC}
+.slot.free:hover{background:#BBF7D0;border-color:#4ADE80}
+.slot.sys{background:#FEF3C7;color:#92400E;border-color:#FCD34D;cursor:default}
+.slot.man{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5}
+.slot.man:hover{background:#FECACA}
+.slot .sub{display:block;font-size:9px;font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:84px;margin-left:auto;margin-right:auto}
+.empty{padding:3rem;text-align:center;color:#aaa;font-size:14px;background:#fff;border:1px dashed #ddd;border-radius:8px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:1.5rem;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:1rem;color:#1a1a2e}
+.modal label{display:block;font-size:12px;color:#666;margin-bottom:3px;margin-top:10px}
+.modal input{width:100%;padding:8px 10px;border-radius:7px;border:1px solid #ddd;font-size:13px;color:#1a1a2e;outline:none}
+.modal input:focus{border-color:#2563EB}
+.modal-actions{display:flex;gap:8px;margin-top:1.25rem}
+.btn-ok{flex:1;padding:9px;border-radius:7px;background:#2563EB;color:#fff;border:none;font-size:13px;font-weight:600;cursor:pointer}
+.btn-ok:hover{background:#1D4ED8}
+.btn-no{flex:1;padding:9px;border-radius:7px;background:#f5f5f5;color:#555;border:1px solid #ddd;font-size:13px;cursor:pointer}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:300;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:600px){.controls{flex-direction:column}.controls select,.controls input{width:100%}.tab{padding:8px 16px;font-size:13px}}
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+  <h1>Agenda Synvia</h1>
+  <span id="headerDate"></span>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab active" onclick="switchCentro('campinas')">Campinas</button>
+    <button class="tab" onclick="switchCentro('sp')">São Paulo</button>
+  </div>
+
+  <div class="controls">
+    <input type="date" id="datePicker" onchange="render()">
+    <select id="drSelect" onchange="render()">
+      <option value="">— Selecionar médico —</option>
+    </select>
+  </div>
+
+  <div class="info-bar" id="infoBar"></div>
+
+  <div class="legend">
+    <div class="leg"><div class="dot free"></div> Disponível</div>
+    <div class="leg"><div class="dot sys"></div> Reservado (sistema)</div>
+    <div class="leg"><div class="dot man"></div> Agendado (manual)</div>
+  </div>
+
+  <div class="grid" id="slotGrid"></div>
+  <div class="empty" id="emptyMsg">Selecione um médico e uma data para ver os horários disponíveis.</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Agendar horário</h3>
+    <label>Paciente</label>
+    <input type="text" id="mPac" placeholder="Nome do paciente">
+    <label>Estudo</label>
+    <input type="text" id="mEst" placeholder="Ex: PIEMONTE, RESPIRE...">
+    <label>Responsável</label>
+    <input type="text" id="mRes" placeholder="Seu nome">
+    <div class="modal-actions">
+      <button class="btn-no" onclick="closeModal()">Cancelar</button>
+      <button class="btn-ok" onclick="confirmSlot()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CENTROS={
+  campinas:{drs:[
+    {nome:'Dr. Guilherme',inicio:'07:00',fim:'11:30',intervalo:15},
+    {nome:'Dra. Ana Lígia',inicio:'07:00',fim:'11:30',intervalo:30},
+    {nome:'Dr. Ricardo Bernardini',inicio:'10:00',fim:'11:00',intervalo:15},
+    {nome:'Dra. Suelen Montagner',inicio:'07:00',fim:'08:45',intervalo:15},
+    {nome:'Dra. Mariana Peron',inicio:'08:00',fim:'10:30',intervalo:30},
+    {nome:'Dra. Letícia Marissol',inicio:'08:30',fim:'11:30',intervalo:30},
+    {nome:'Dra. Clarissa Dantas',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Cynthia Ribeiro',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Helena Guerra',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Isabela Vilela Brum',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Júlia Duarte',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Juliana Chaves',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Marina Vieira',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dr. Leandro Negreiros',inicio:'07:00',fim:'17:00',intervalo:15},
+    {nome:'Dr. Lucas Cavalheiro',inicio:'07:00',fim:'17:00',intervalo:15},
+  ]},
+  sp:{drs:[
+    {nome:'Dra. Aline Donati',inicio:'09:00',fim:'11:45',intervalo:15},
+    {nome:'Dra. Fernanda Bertanha',inicio:'09:00',fim:'11:45',intervalo:15},
+    {nome:'Dra. Lia Baldim',inicio:'07:00',fim:'12:00',intervalo:30},
+    {nome:'Dra. Masiel Garcia',inicio:'08:00',fim:'12:00',intervalo:15},
+    {nome:'Dra. Monica Leitão',inicio:'07:00',fim:'17:00',intervalo:30},
+    {nome:'Dra. Sara Calazans',inicio:'07:00',fim:'10:30',intervalo:30},
+    {nome:'Dra. Sophia Cavicchioli',inicio:'07:00',fim:'11:00',intervalo:30},
+  ]}
+};
+
+const SISTEMA={
+"campinas|Dr. Guilherme|2026-08-03|07:00":[{"paciente":"EGG_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|07:30":[{"paciente":"TSP_I","estudo":"AZALEIA — Triagem"},{"paciente":"ROS","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|08:00":[{"paciente":"RCP","estudo":"Piemonte — V2"},{"paciente":"D_S_I","estudo":"RESPIRE — Rand."},{"paciente":"LCF_III","estudo":"RESPIRE — Triagem"},{"paciente":"MCG_II","estudo":"RESPIRE — Triagem"},{"paciente":"APG","estudo":"RESPIRE — Triagem"},{"paciente":"MSS_VIII","estudo":"AZALEIA — Rand."},{"paciente":"RSO_II","estudo":"RESPIRE — Rand."},{"paciente":"RCC_III","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|08:30":[{"paciente":"LGD","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|09:00":[{"paciente":"CAS_I","estudo":"RESPIRE — VF"}],
+"campinas|Dr. Guilherme|2026-08-03|09:30":[{"paciente":"ASS","estudo":"AZALEIA — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|10:00":[{"paciente":"SSP_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|10:30":[{"paciente":"MRP","estudo":"Toronto — Pré-Triagem"},{"paciente":"Z_T","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-03|11:30":[{"paciente":"SAS_VII","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-04|07:30":[{"paciente":"VRO","estudo":"RESPIRE — Rand."},{"paciente":"MOS","estudo":"AZALEIA — Triagem"},{"paciente":"ASS_VI","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-04|08:00":[{"paciente":"JAJ_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-04|09:00":[{"paciente":"VRA","estudo":"AZALEIA — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-04|10:00":[{"paciente":"LAR_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-06|07:30":[{"paciente":"ILG","estudo":"RESPIRE — Rand."}],
+"campinas|Dr. Guilherme|2026-08-06|08:00":[{"paciente":"VNJ","estudo":"RESPIRE — Rand."},{"paciente":"ACC_VI","estudo":"RESPIRE — Rand."}],
+"campinas|Dr. Guilherme|2026-08-06|09:00":[{"paciente":"A_S_IV","estudo":"RESPIRE — Rand."}],
+"campinas|Dr. Guilherme|2026-08-07|07:00":[{"paciente":"EAM_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-07|07:30":[{"paciente":"JS_II","estudo":"AZALEIA — VF"},{"paciente":"LHS_I","estudo":"RESPIRE — VF"},{"paciente":"MSB_II","estudo":"AZALEIA — Rand."},{"paciente":"EFF_II","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-07|08:00":[{"paciente":"APS_II","estudo":"RESPIRE — Triagem"},{"paciente":"MSA_III","estudo":"EVOKE — VF"}],
+"campinas|Dr. Guilherme|2026-08-07|09:00":[{"paciente":"RCB_I","estudo":"BERLIM — Rand."}],
+"campinas|Dr. Guilherme|2026-08-07|09:30":[{"paciente":"ACS_XI","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-07|10:00":[{"paciente":"MJM_I","estudo":"G-POWER — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-07|10:30":[{"paciente":"SRC_II","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-07|11:00":[{"paciente":"MCO_I","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-08|07:00":[{"paciente":"CVB","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-10|08:00":[{"paciente":"CAS_IV","estudo":"Toronto — Pré-Triagem"}],
+"campinas|Dr. Guilherme|2026-08-10|09:00":[{"paciente":"A_S_III","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-10|09:30":[{"paciente":"MSR_III","estudo":"RESPIRE — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-14|08:00":[{"paciente":"JAC_III","estudo":"RESPIRE — VF"}],
+"campinas|Dr. Guilherme|2026-08-17|07:30":[{"paciente":"TSC","estudo":"AZALEIA — Triagem"}],
+"campinas|Dr. Guilherme|2026-08-24|07:00":[{"paciente":"MAA_II","estudo":"Piemonte — V2"}],
+"campinas|Dr. Guilherme|2026-09-12|08:30":[{"paciente":"ICS_V","estudo":"Genera — V1"}],
+"campinas|Dr. Guilherme|2026-09-12|09:00":[{"paciente":"KRC","estudo":"Genera — V1"}],
+"campinas|Dr. Guilherme|2026-10-19|10:00":[{"paciente":"SMO","estudo":"Toronto — Pré-Triagem"}],
+"campinas|Dra. Ana Lígia|2026-08-04|08:00":[{"paciente":"PSG","estudo":"G-POWER — Rand."},{"paciente":"ECN_I","estudo":"BERLIM — Triagem"}],
+"campinas|Dra. Ana Lígia|2026-09-01|07:30":[{"paciente":"VRR","estudo":"Piemonte — Triagem"}],
+"campinas|Dra. Letícia Marissol|2026-08-03|07:00":[{"paciente":"CNA","estudo":"GESF — CE"}],
+"campinas|Dra. Letícia Marissol|2026-08-03|09:00":[{"paciente":"BCS_II","estudo":"AZALEIA — VF"}],
+"campinas|Dra. Letícia Marissol|2026-08-05|07:00":[{"paciente":"JMM_II","estudo":"VIP — Infusão"}],
+"campinas|Dra. Letícia Marissol|2026-08-07|08:00":[{"paciente":"FFS","estudo":"AZALEIA — Triagem"}],
+"campinas|Dra. Letícia Marissol|2026-08-08|08:30":[{"paciente":"KBF_I","estudo":"Piemonte — Coleta"}],
+"campinas|Dra. Letícia Marissol|2026-08-10|09:00":[{"paciente":"GLP_III","estudo":"AZALEIA — V1"}],
+"campinas|Dra. Letícia Marissol|2026-08-14|07:30":[{"paciente":"ERS_I","estudo":"BERLIM 20 — V2"}],
+"campinas|Dra. Letícia Marissol|2026-08-17|08:30":[{"paciente":"MRN","estudo":"IRIS — V7"}],
+"campinas|Dra. Letícia Marissol|2026-08-31|13:00":[{"paciente":"ASP_IV","estudo":"Piemonte — CT"}],
+"campinas|Dra. Letícia Marissol|2026-09-29|10:30":[{"paciente":"ASP_IV","estudo":"Piemonte — V2"}],
+"campinas|Dra. Mariana Peron|2026-08-12|08:30":[{"paciente":"VRA_I","estudo":"AZALEIA — Triagem"}],
+"campinas|Dra. Mariana Peron|2026-08-12|09:30":[{"paciente":"V_A","estudo":"AZALEIA — Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|07:00":[{"paciente":"LLS_II","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|07:15":[{"paciente":"ACG_II","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|07:30":[{"paciente":"MMA","estudo":"Genera — Pré-Triagem"},{"paciente":"TBS_I","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|07:45":[{"paciente":"MCS_VII","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|08:00":[{"paciente":"RPA","estudo":"Genera — Pré-Triagem"},{"paciente":"SRS_III","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|08:30":[{"paciente":"DGS_II","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-11|08:45":[{"paciente":"DSB_I","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|07:15":[{"paciente":"AWM","estudo":"Finlândia — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|07:45":[{"paciente":"NSL_I","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|08:00":[{"paciente":"ILB","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|08:15":[{"paciente":"RCS_IV","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|08:30":[{"paciente":"APC_II","estudo":"Genera — Pré-Triagem"}],
+"campinas|Dra. Suelen Montagner|2026-08-25|08:45":[{"paciente":"JFM_I","estudo":"Genera — Pré-Triagem"},{"paciente":"DMZ","estudo":"Genera — Pré-Triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|09:15":[{"paciente":"LRS_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|09:30":[{"paciente":"IMM","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|09:45":[{"paciente":"MGF","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|10:00":[{"paciente":"EAS_III","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|10:30":[{"paciente":"MCB_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|10:45":[{"paciente":"LMS_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|11:00":[{"paciente":"KFS","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|11:15":[{"paciente":"ECS_II","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|11:30":[{"paciente":"M_A_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Aline Donati|2026-08-11|11:45":[{"paciente":"MTF","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|09:00":[{"paciente":"FMS_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|09:15":[{"paciente":"MRO","estudo":"Finlândia — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|09:30":[{"paciente":"LPR","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|09:45":[{"paciente":"KFG","estudo":"Finlândia — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|10:00":[{"paciente":"RCB","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|10:15":[{"paciente":"LID","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|10:30":[{"paciente":"T_G","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|10:45":[{"paciente":"LOC","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|11:00":[{"paciente":"IVT","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|11:15":[{"paciente":"PSS_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|11:30":[{"paciente":"MJM","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-03|11:45":[{"paciente":"TSB","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Fernanda Bertanha|2026-08-12|10:15":[{"paciente":"LRB","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Lia Baldim|2026-08-24|08:30":[{"paciente":"CHC","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|08:00":[{"paciente":"VUM","estudo":"Finlândia — Pré-triagem"},{"paciente":"KCC","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|08:15":[{"paciente":"ACJ_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|08:30":[{"paciente":"TPD","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|08:45":[{"paciente":"FAF","estudo":"Finlândia — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|09:00":[{"paciente":"RSS_III","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|09:15":[{"paciente":"ALZ","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|09:30":[{"paciente":"DOS","estudo":"Finlândia — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|10:00":[{"paciente":"FCG","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|10:15":[{"paciente":"TSG","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|10:30":[{"paciente":"G_D","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|10:45":[{"paciente":"DAS_III","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|11:00":[{"paciente":"DAS","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|11:15":[{"paciente":"NAL","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|11:30":[{"paciente":"MAG","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-05|11:45":[{"paciente":"GNA","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-11|08:00":[{"paciente":"PRB_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-12|08:15":[{"paciente":"MCL","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-12|08:30":[{"paciente":"LRS_II","estudo":"Genera — Pré-triagem"},{"paciente":"RLP","estudo":"Finlândia — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-12|09:15":[{"paciente":"KWC","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-12|09:30":[{"paciente":"VCD","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Masiel Garcia|2026-08-12|11:00":[{"paciente":"ESF_I","estudo":"Genera — Pré-triagem"}],
+"sp|Dra. Sara Calazans|2026-08-10|08:00":[{"paciente":"MNF","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sara Calazans|2026-08-10|09:00":[{"paciente":"G_S","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sara Calazans|2026-08-10|09:30":[{"paciente":"EAC","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sara Calazans|2026-08-10|10:00":[{"paciente":"MLC","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sara Calazans|2026-08-10|10:30":[{"paciente":"PAC","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-03|10:30":[{"paciente":"PSS_II","estudo":"G-POWER — Rand."}],
+"sp|Dra. Sophia Cavicchioli|2026-08-04|07:00":[{"paciente":"TLM","estudo":"G-POWER — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-04|08:30":[{"paciente":"JAM_I","estudo":"G-POWER — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-04|09:00":[{"paciente":"MJB","estudo":"EVOKE — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-04|09:30":[{"paciente":"LMS_II","estudo":"EVOKE — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-04|10:00":[{"paciente":"JGS","estudo":"Piemonte — V3 Final"},{"paciente":"IRN","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-05|10:00":[{"paciente":"AGL","estudo":"EVOKE — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-06|08:00":[{"paciente":"CMM_I","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-06|10:00":[{"paciente":"PAV","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-06|10:30":[{"paciente":"DFC","estudo":"G-POWER — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-10|09:30":[{"paciente":"I_B","estudo":"Piemonte — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-11|10:00":[{"paciente":"MBS_II","estudo":"G-POWER — Triagem"}],
+"sp|Dra. Sophia Cavicchioli|2026-08-13|08:00":[{"paciente":"SGQ","estudo":"G-POWER — V1"}]
+};
+
+let centro='campinas';
+let manual={};
+try{manual=JSON.parse(localStorage.getItem('synvia_agenda_v4')||'{}');}catch(e){}
+let pendingSlot=null;
+
+function save(){try{localStorage.setItem('synvia_agenda_v4',JSON.stringify(manual));}catch(e){}}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function switchCentro(c){
+  centro=c;
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&c==='campinas')||(i===1&&c==='sp')));
+  populateDrs();render();
+}
+
+function populateDrs(){
+  const sel=document.getElementById('drSelect');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">— Selecionar médico —</option>';
+  CENTROS[centro].drs.forEach(d=>{
+    const o=document.createElement('option');
+    o.value=d.nome;o.textContent=d.nome+' ('+d.intervalo+'min)';
+    sel.appendChild(o);
+  });
+  if(prev) sel.value=prev;
+}
+
+function genSlots(i,f,inv){
+  const s=[];let[h,m]=i.split(':').map(Number);const[hf,mf]=f.split(':').map(Number);
+  while(h*60+m<=hf*60+mf){s.push((h<10?'0':'')+h+':'+(m<10?'0':'')+m);m+=inv;if(m>=60){h+=Math.floor(m/60);m=m%60;}}
+  return s;
+}
+
+function k(dr,data,hora){return centro+'|'+dr+'|'+data+'|'+hora;}
+function getSys(dr,data,hora){return SISTEMA[k(dr,data,hora)]||[];}
+function getMan(dr,data,hora){return manual[k(dr,data,hora)]||[];}
+
+function render(){
+  const drNome=document.getElementById('drSelect').value;
+  const data=document.getElementById('datePicker').value;
+  const grid=document.getElementById('slotGrid');
+  const empty=document.getElementById('emptyMsg');
+  const infoBar=document.getElementById('infoBar');
+  if(!drNome||!data){grid.innerHTML='';empty.style.display='block';infoBar.style.display='none';return;}
+  const dr=CENTROS[centro].drs.find(d=>d.nome===drNome);
+  if(!dr)return;
+  const slots=genSlots(dr.inicio,dr.fim,dr.intervalo);
+  let livres=0,sysN=0,manN=0;
+  slots.forEach(h=>{const s=getSys(drNome,data,h);const m=getMan(drNome,data,h);if(s.length)sysN++;else if(m.length)manN++;else livres++;});
+  infoBar.style.display='block';
+  infoBar.innerHTML='<strong>'+drNome+'</strong> &nbsp;·&nbsp; '+data.split('-').reverse().join('/')+
+    ' &nbsp;·&nbsp; '+dr.intervalo+'min'+
+    ' &nbsp;·&nbsp; <span style="color:#166534;font-weight:600">'+livres+' livres</span>'+
+    ' &nbsp;·&nbsp; <span style="color:#92400E">'+sysN+' sistema</span>'+
+    ' &nbsp;·&nbsp; <span style="color:#991B1B">'+manN+' manuais</span>';
+  empty.style.display='none';
+  grid.innerHTML='';
+  slots.forEach(hora=>{
+    const sys=getSys(drNome,data,hora);
+    const man=getMan(drNome,data,hora);
+    const div=document.createElement('div');
+    let cls,sub='',tip='';
+    if(sys.length){
+      cls='sys';
+      sub=sys[0].paciente+(sys.length>1?' +'+(sys.length-1):'');
+      tip='Sistema:\n'+sys.map(b=>b.paciente+' — '+b.estudo).join('\n');
+    }else if(man.length){
+      cls='man';
+      sub=man[0].paciente;
+      tip=man.map(b=>b.paciente+(b.estudo?' — '+b.estudo:'')).join('\n')+(man[0].resp?'\nResp: '+man[0].resp:'');
+    }else{cls='free';}
+    div.className='slot '+cls;
+    div.innerHTML=hora+(sub?'<span class="sub">'+sub+'</span>':'');
+    if(tip)div.title=tip;
+    div.onclick=()=>{
+      if(cls==='sys'){alert(tip);}
+      else if(cls==='man'){
+        if(confirm('Desmarcar '+hora+' — '+man[0].paciente+'?')){
+          delete manual[k(drNome,data,hora)];save();render();showToast('Horário desmarcado');
+        }
+      }else{
+        pendingSlot={drNome,data,hora};
+        document.getElementById('modalTitle').textContent='Agendar '+hora+' — '+drNome;
+        ['mPac','mEst','mRes'].forEach(id=>document.getElementById(id).value='');
+        document.getElementById('modalOverlay').classList.add('open');
+        setTimeout(()=>document.getElementById('mPac').focus(),100);
+      }
+    };
+    grid.appendChild(div);
+  });
+}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');pendingSlot=null;}
+
+function confirmSlot(){
+  if(!pendingSlot)return;
+  const pac=document.getElementById('mPac').value.trim();
+  if(!pac){alert('Informe o nome do paciente.');return;}
+  manual[k(pendingSlot.drNome,pendingSlot.data,pendingSlot.hora)]=[{
+    paciente:pac,estudo:document.getElementById('mEst').value.trim(),resp:document.getElementById('mRes').value.trim()
+  }];
+  save();closeModal();render();showToast('Agendado com sucesso!');
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+const today=new Date().toISOString().split('T')[0];
+document.getElementById('datePicker').value=today;
+document.getElementById('headerDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+populateDrs();render();
+</script>
+</body>
+</html>
